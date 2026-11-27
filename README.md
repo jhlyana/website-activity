@@ -10,12 +10,13 @@ A beginner-friendly JavaScript learning website with a soft, Monet-inspired gard
 - **Objects:** properties, methods, nested objects, and built-in objects.
 - **Arrays:** indexes, array operations, iteration, and transformations.
 - **Functions:** declarations, expressions, arrow functions, parameters, and return values.
+- **Design Patterns:** Factory functions, closures, private instances, and the Singleton Pattern.
 
 ## Main features
 
-- 17 lessons with explanations, code examples, expected outputs, and helpful tips.
+- 20 lessons with explanations, code examples, expected outputs, and helpful tips.
 - Editable JavaScript examples running in a sandboxed iframe.
-- Four topic quizzes with scores, answer feedback, and retry.
+- Five topic quizzes with scores, answer feedback, and retry.
 - Completed lessons and best quiz scores saved locally in your browser.
 - Searchable lessons, expandable chapter navigation, and previous/next controls.
 - Responsive dashboard with a local painting, pastel cards, and a collapsible mobile sidebar.

@@ -3,33 +3,62 @@
   const {topics, lessons, quizzes} = window.BLOOM;
   const $ = selector => document.querySelector(selector);
   const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let state = {completed:[], scores:{}};
-  let storageAvailable = true;
-  try {
-    const saved = JSON.parse(localStorage.getItem('bloomscript-progress-v1') || 'null');
-    if (saved && typeof saved === 'object') {
-      state.completed = [...new Set((Array.isArray(saved.completed) ? saved.completed : []).filter(id => lessons.some(l => l.id === id)))];
-      topics.forEach(t => { const n = saved.scores?.[t.id]; if (Number.isInteger(n) && n >= 0 && n <= quizzes[t.id].length) state.scores[t.id] = n; });
+  const announce = message => { $('#announcement').textContent = message; };
+
+  // Singleton Pattern: this closure keeps one private ProgressManager instance for the whole app.
+  const ProgressManager = (() => {
+    let instance;
+
+    function createInstance() {
+      const state = {completed:[], scores:{}};
+      let storageAvailable = true;
+
+      try {
+        const saved = JSON.parse(localStorage.getItem('bloomscript-progress-v1') || 'null');
+        if (saved && typeof saved === 'object') {
+          state.completed = [...new Set((Array.isArray(saved.completed) ? saved.completed : []).filter(id => lessons.some(l => l.id === id)))];
+          topics.forEach(t => { const n = saved.scores?.[t.id]; if (Number.isInteger(n) && n >= 0 && n <= quizzes[t.id].length) state.scores[t.id] = n; });
+        }
+      } catch { storageAvailable = false; }
+
+      return {
+        getState() { return state; },
+        isStorageAvailable() { return storageAvailable; },
+        save() {
+          try { localStorage.setItem('bloomscript-progress-v1', JSON.stringify(state)); }
+          catch { storageAvailable = false; announce('Browser storage is unavailable. Progress is saved for this visit only.'); }
+        }
+      };
     }
-  } catch { storageAvailable = false; }
+
+    return {
+      // getInstance creates the manager once, then always returns that same object.
+      getInstance() {
+        if (!instance) instance = createInstance();
+        return instance;
+      }
+    };
+  })();
+
+  const progressManager = ProgressManager.getInstance();
+  const state = progressManager.getState();
   let activeFrame = null;
   let runTimer;
   let activeToken = '';
   let activeCode = '';
   let outputCount = 0;
-  const announce = message => { $('#announcement').textContent = message; };
   function save() {
-    try { localStorage.setItem('bloomscript-progress-v1', JSON.stringify(state)); }
-    catch { storageAvailable = false; announce('Browser storage is unavailable. Progress is saved for this visit only.'); }
+    progressManager.save();
   }
   function closeMenu() { $('#sidebar').classList.remove('open'); $('#menu-toggle').setAttribute('aria-expanded','false'); }
   function progress() {
+    $('#overall-progress').max = lessons.length;
     $('#progress-label').textContent = `${state.completed.length} of ${lessons.length} lessons completed`;
     $('#overall-progress').value = state.completed.length;
     $('#overall-progress').setAttribute('aria-label', `${state.completed.length} of ${lessons.length} lessons completed`);
     $('#utility-progress').textContent = `${state.completed.length} / ${lessons.length}`;
     const homeProgress = $('#home-progress');
-    if (homeProgress) homeProgress.innerHTML = `<div><span class="eyebrow">YOUR GROWTH, AT A GLANCE</span><h3>${state.completed.length} little steps forward</h3><p>${lessons.length - state.completed.length} lessons left to explore · ${Object.keys(state.scores).length} of 4 quizzes tried</p></div><div class="progress-visual"><strong>${Math.round(state.completed.length / lessons.length * 100)}%</strong><progress max="${lessons.length}" value="${state.completed.length}" aria-label="Lesson completion"></progress></div>`;
+    if (homeProgress) homeProgress.innerHTML = `<div><span class="eyebrow">YOUR GROWTH, AT A GLANCE</span><h3>${state.completed.length} little steps forward</h3><p>${lessons.length - state.completed.length} lessons left to explore · ${Object.keys(state.scores).length} of ${topics.length} quizzes tried</p></div><div class="progress-visual"><strong>${Math.round(state.completed.length / lessons.length * 100)}%</strong><progress max="${lessons.length}" value="${state.completed.length}" aria-label="Lesson completion"></progress></div>`;
   }
   function nav(current) {
     $('#lesson-nav').innerHTML = topics.map(topic => {
@@ -43,14 +72,14 @@
     $('#main').innerHTML = `<div class="dashboard-home">
       <div class="dashboard-intro"><span class="eyebrow">WELCOME TO YOUR LITTLE CORNER OF CURIOSITY</span><span class="weather-note">☀️ A lovely day to learn</span></div>
       <section class="hero"><div class="hero-copy"><span class="pill">🌿 A LITTLE LEARNING, EVERY DAY</span><h1>Learn JavaScript<br>in <em>full bloom.</em></h1><p>A gentle place to plant your first lines of code. Explore, experiment, and let your confidence grow — one little lesson at a time.</p><div class="button-row"><a class="button primary" href="#lesson/variables-intro">Start learning <span>↗</span></a><a class="button secondary" href="#journey">View my journey <span>→</span></a></div><div class="hero-note"><span class="tiny-flowers">✿ ❋ ✿</span> Made for beginners. Room to blossom.</div></div><figure class="garden-art"><img src="assets/painting.png" alt="Impressionist landscape painting of a sunlit meadow, tall green trees, and soft clouds in a blue sky" width="1920" height="1080"><figcaption>☁️ A quiet place for bright ideas.</figcaption><div class="art-stamp"><span>NOTE TO SELF</span><em>Small steps.<br>Beautiful growth.</em><span>🌸</span></div></figure></section>
-      <section id="explore" class="section"><div class="section-heading"><div><span class="eyebrow">JAVASCRIPT BASICS · PPT 01</span><h2>Choose a topic to explore</h2><p>Four little chapters. A whole garden of possibilities.</p></div><a class="text-link" href="#explore">Explore lessons ↓</a></div><div class="topic-grid">${topics.map((t,i) => {
+      <section id="explore" class="section"><div class="section-heading"><div><span class="eyebrow">JAVASCRIPT BASICS</span><h2>Choose a topic to explore</h2><p>${topics.length} little chapters. A whole garden of possibilities.</p></div><a class="text-link" href="#explore">Explore lessons ↓</a></div><div class="topic-grid">${topics.map((t,i) => {
         const chapter = lessons.filter(l=>l.topic===t.id);
         const completed = chapter.filter(l=>state.completed.includes(l.id)).length;
-        return `<a class="topic-card ${t.color}" href="#lesson/${t.id}-intro"><div class="card-top"><span class="topic-icon">${t.icon}</span><span class="eyebrow">CHAPTER 0${i+1}</span></div><h3>${t.title}</h3><p>${t.description}</p><div class="topic-completion"><span>${completed} of ${chapter.length} lessons</span><span>${Math.round(completed/chapter.length*100)}%</span></div><progress max="${chapter.length}" value="${completed}" aria-label="${t.title}: ${completed} of ${chapter.length} lessons completed"></progress><div class="card-bottom"><span>Let’s explore</span><span class="round-arrow">↗</span></div></a>`;
+        return `<a class="topic-card ${t.color}" href="#lesson/${t.id}-intro"><div class="card-top"><span class="topic-icon">${t.icon}</span><h3>${t.title}</h3><span class="eyebrow">CHAPTER 0${i+1}</span></div><p>${t.description}</p><div class="topic-completion"><span>${completed} of ${chapter.length} lessons</span><span>${Math.round(completed/chapter.length*100)}%</span></div><progress max="${chapter.length}" value="${completed}" aria-label="${t.title}: ${completed} of ${chapter.length} lessons completed"></progress><div class="card-bottom"><span>Let’s explore</span><span class="round-arrow">↗</span></div></a>`;
       }).join('')}</div></section>
       <section class="dashboard-extras" aria-label="A little inspiration"><div class="mini-playground"><div><span class="eyebrow">WHERE IDEAS TAKE ROOT</span><h2>A tiny coding playground 🍃</h2><p>A little space to try, tinker, and surprise yourself.</p><a class="text-link" href="#playground">Try a little code ↗</a></div><div class="code-postcard" aria-hidden="true"><span>// a small beginning</span><code>const you = "a little curious";<br>console.log("Keep growing 🌱");</code></div></div><blockquote class="quote-card"><span class="quote-flower" aria-hidden="true">✿</span><p>“A little curiosity today.<br>A little more confidence tomorrow.”</p><cite>A reminder from your learning garden</cite><span class="quote-note">You’re growing, even on the quiet days. 💙</span></blockquote></section>
       <section id="journey" class="journey-section"><div class="section-heading"><div><span class="eyebrow">AT YOUR OWN PACE</span><h2>Your journey, gently unfolding</h2></div><span class="season-note" aria-hidden="true">🍁 🍂 🍃</span></div><section id="home-progress" class="growth-card" aria-label="Your learning progress"></section><div class="journey-steps"><span><b>01</b> Read a little</span><span><b>02</b> Try it yourself</span><span><b>03</b> Watch yourself grow</span></div></section>
-      <div class="course-strip"><span>🌸 A beginner-friendly JavaScript garden</span><span>17 lessons <i>·</i> 4 knowledge checks <i>·</i> Endless fresh starts</span></div>
+      <div class="course-strip"><span>🌸 A beginner-friendly JavaScript garden</span><span>${lessons.length} lessons <i>·</i> ${topics.length} knowledge checks <i>·</i> Endless fresh starts</span></div>
     </div>`;
     progress();
   }
@@ -157,7 +186,7 @@
     $('#example-select').addEventListener('change', loadExample); loadExample();
   }
   function quizHub() {
-    $('#main').innerHTML = `<section class="lesson-page"><span class="eyebrow">✧ CHECK IN WITH YOURSELF</span><h1>A moment to blossom</h1><p class="lesson-lead">Four friendly quizzes. Five questions each. As many fresh starts as you need.</p><div class="quiz-grid">${topics.map(t=>`<a class="topic-card ${t.color}" href="#quiz/${t.id}"><span class="topic-icon">${t.icon}</span><h2>${t.title}</h2><p>Review your understanding with five beginner-friendly questions.</p><strong>${state.scores[t.id] !== undefined ? `Best score: ${state.scores[t.id]} / 5` : 'Ready for your first try?'}</strong><span class="card-bottom">Start quiz <span>↗</span></span></a>`).join('')}</div></section>`;
+    $('#main').innerHTML = `<section class="lesson-page"><span class="eyebrow">✧ CHECK IN WITH YOURSELF</span><h1>A moment to blossom</h1><p class="lesson-lead">${topics.length} friendly quizzes. ${quizzes[topics[0].id].length} questions each. As many fresh starts as you need.</p><div class="quiz-grid">${topics.map(t=>`<a class="topic-card ${t.color}" href="#quiz/${t.id}"><span class="topic-icon">${t.icon}</span><h2>${t.title}</h2><p>Review your understanding with ${quizzes[t.id].length} beginner-friendly questions.</p><strong>${state.scores[t.id] !== undefined ? `Best score: ${state.scores[t.id]} / ${quizzes[t.id].length}` : 'Ready for your first try?'}</strong><span class="card-bottom">Start quiz <span>↗</span></span></a>`).join('')}</div></section>`;
   }
   function quiz(id) {
     const topic = topics.find(t=>t.id === id);
@@ -190,7 +219,7 @@
     else if (page === 'quiz') { nav(id+'-quiz'); quiz(id); }
     else { nav(''); if (page === 'playground') playground(); else if (page === 'quizzes') quizHub(); else if (page === 'home' || page === 'explore' || page === 'journey') home(); else notFound(); }
     document.title = `${page === 'lesson' ? lessons.find(l=>l.id===id)?.title || 'Lesson' : page === 'quiz' ? 'Knowledge check' : 'Learn JavaScript in Full Bloom'} · BloomScript`;
-    if (!storageAvailable) $('#main').insertAdjacentHTML('afterbegin','<p class="storage-notice" role="status">Browser storage is unavailable. Your progress will last for this visit only.</p>');
+    if (!progressManager.isStorageAvailable()) $('#main').insertAdjacentHTML('afterbegin','<p class="storage-notice" role="status">Browser storage is unavailable. Your progress will last for this visit only.</p>');
     $('#search').value = ''; $('#search-results').innerHTML = '';
     document.querySelectorAll('.header nav a').forEach(a=>{ if (a.hash === '#'+page || (page === 'lesson' && a.hash.startsWith('#lesson'))) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
     const atHome = ['home','explore','journey'].includes(page);

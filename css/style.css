@@ -113,7 +113,8 @@ summary:after { font-size: 13px; font-weight: 400; color: #919b85; margin-left: 
 .section-heading h2 { font-size: 28px; margin-top: 8px; letter-spacing: -.7px; color: #59634f; }
 .section-heading p { font-size: 11px; margin-top: 8px; color: #9a9c8b; }
 .text-link { font-size: 10px; color: #849075; border-color: #cbd4c0; white-space: nowrap; }
-.topic-grid { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 15px; }
+.topic-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 15px; }
+.topic-grid > .topic-card:last-child { grid-column: 1 / -1; }
 .topic-card { border-radius: 15px; border-color: #e0e5d9; padding: 20px 18px 15px; min-width: 0; box-shadow: 0 5px 15px #59694304; }
 .sage { background: linear-gradient(130deg,#eef3e9,#f3f5ee); }
 .pink { background: linear-gradient(130deg,#f8edef,#fcf4f2); border-color: #eee0e3; }
@@ -225,7 +226,7 @@ footer > span { font-size: 9px; color: #a8ac9c; }
   .utility-search { width: 35%; }
   .hero { grid-template-columns: 1.15fr 1fr; }
   .hero h1 { font-size: 43px; }
-  .topic-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .topic-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .topic-card h3 { font-size: 24px; }
   .topic-card p { min-height: 75px; }
   .dashboard-home { padding: 24px; }
@@ -310,4 +311,18 @@ footer > span { font-size: 9px; color: #a8ac9c; }
   .topic-grid { grid-template-columns: minmax(0,1fr); }
   .topic-card p { min-height: 0; }
   .card-top .eyebrow { font-size: 8px; }
+}
+
+.topic-grid .topic-card { padding-block: 12px 10px; }
+.topic-grid .topic-card h3 { margin-block: 7px 4px; }
+.topic-grid .topic-card p { min-height: 0; }
+.topic-grid .topic-completion { margin-block: 7px 4px; }
+.topic-grid .card-bottom { margin-top: 6px; }
+.topic-grid .card-top { justify-content: flex-start; gap: 8px; }
+.topic-grid .card-top h3 { min-width: 0; margin: 0; margin-right: auto; }
+.topic-grid .card-top .eyebrow { flex-shrink: 0; white-space: nowrap; }
+.topic-grid .card-top + p { margin-top: 6px; }
+
+@media (max-width: 430px) {
+  .topic-grid { grid-template-columns: minmax(0,1fr); }
 }

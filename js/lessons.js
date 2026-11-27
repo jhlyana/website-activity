@@ -4,7 +4,8 @@ window.BLOOM = (() => {
     {id:'variables', title:'Variables', icon:'🌱', color:'sage', description:'Give your ideas a place to grow. Store values and discover data types.'},
     {id:'objects', title:'Objects', icon:'🌸', color:'pink', description:'Bring related details together with properties and methods.'},
     {id:'arrays', title:'Arrays', icon:'🍃', color:'blue', description:'Keep collections organized and make room for something new.'},
-    {id:'functions', title:'Functions', icon:'☀️', color:'peach', description:'Turn useful steps into reusable little pieces of magic.'}
+    {id:'functions', title:'Functions', icon:'☀️', color:'peach', description:'Turn useful steps into reusable little pieces of magic.'},
+    {id:'patterns', title:'Design Patterns', icon:'🦋', color:'sage', description:'Reuse thoughtful solutions with Factory and Singleton patterns.'}
   ];
   const lessons = [];
   function add(topic, slug, title, objective, explanation, analogy, code, output, walkthrough, tip, terms) {
@@ -112,35 +113,61 @@ window.BLOOM = (() => {
     'function greet(name) {\n  return `Welcome to BloomScript, ${name}!`;\n}\nconst message = greet("Amara");\nconsole.log(message);\nconst cheer = name => `Keep growing, ${name}!`;\nconsole.log(cheer("Amara"));', 'Welcome to BloomScript, Amara!\nKeep growing, Amara!',
     'greet returns text that is stored in message before printing. cheer uses an implicit return to build a second sentence. Both accept a name as input.',
     'If a function only calls console.log, its return value is still undefined. Use return when the caller needs the result.', 'execute greeting reusable');
-  const q = (question, choices, answer, explanation) => ({question, choices, answer, explanation});
+  add('patterns','intro','Factory Pattern', 'Create multiple objects with one reusable factory function.',
+    'A factory function creates and returns objects. Its parameters provide the details that can change, while its returned object keeps a consistent structure. Calling the factory more than once creates separate objects, so each result can hold different data. BloomScript uses createQuestion() as a factory for the question objects in every knowledge check.',
+    'Think of a garden potting table. The same routine fills many pots, but each pot can receive a different plant name and color. The routine is the factory; the finished pots are the objects it returns.',
+    'function createQuestion(question, answer) {\n  return { question, answer };\n}\nconst first = createQuestion("What is an array?", "A collection");\nconst second = createQuestion("What is an object?", "Related properties");\nconsole.log(first.question);\nconsole.log(second.answer);\nconsole.log(first === second);', 'What is an array?\nRelated properties\nfalse',
+    'createQuestion accepts two arguments and returns an object with question and answer properties. The two calls create objects with the same structure but different values. Strict equality is false because first and second refer to different objects.',
+    'A factory must return the object it creates. BloomScript’s real createQuestion() factory also includes choices and an explanation for quiz grading.', 'factory function create return object createQuestion structure separate instances strict equality');
+  add('patterns','singleton','Singleton Pattern', 'Create one shared instance and reuse it through getInstance().',
+    'The Singleton Pattern allows only one shared instance of a component. A private instance variable is kept inside closure scope, where outside code cannot replace it directly. getInstance() creates the object on its first call and returns the stored object on later calls. BloomScript uses this pattern in ProgressManager so lesson completion and quiz scores share one source of truth.',
+    'Imagine one garden journal shared by the whole class. Everyone asks for the journal from the same keeper. The first request prepares it, and every later request receives that exact same journal instead of a new one.',
+    'const GardenJournal = (() => {\n  let instance;\n\n  return {\n    getInstance() {\n      if (!instance) {\n        instance = { notes: [] };\n      }\n      return instance;\n    }\n  };\n})();\n\nconst first = GardenJournal.getInstance();\nconst second = GardenJournal.getInstance();\nfirst.notes.push("Water the roses");\nconsole.log(first === second);\nconsole.log(second.notes[0]);', 'true\nWater the roses',
+    'The IIFE creates a private closure containing instance. The first getInstance call creates the journal. The second call finds that instance already exists and returns it. Strict equality is true, and a note added through first is visible through second because both variables point to the same object.',
+    'A Singleton is useful only when one shared instance makes sense. Do not use it for data that should have many independent objects.', 'singleton private instance closure IIFE getInstance shared state strict equality ProgressManager');
+  add('patterns','code','Try it: patterns in the garden', 'Compare a Factory that creates many objects with a Singleton that reuses one object.',
+    'Factory and Singleton solve different object-creation problems. A factory is useful when the program needs many similarly shaped objects. A Singleton is useful when the program needs exactly one shared manager. This example creates two independent seed packets but reuses one shared garden log.',
+    'A seed-packet printer can produce as many separate packets as you need. Beside it, the garden keeps one shared logbook so every gardener reads and updates the same record.',
+    'function createSeedPacket(name) {\n  return { name };\n}\n\nconst GardenLog = (() => {\n  let instance;\n  return {\n    getInstance() {\n      if (!instance) instance = { entries: [] };\n      return instance;\n    }\n  };\n})();\n\nconst rosePacket = createSeedPacket("Rose");\nconst lilyPacket = createSeedPacket("Lily");\nconst logA = GardenLog.getInstance();\nconst logB = GardenLog.getInstance();\nlogA.entries.push(rosePacket.name, lilyPacket.name);\nconsole.log(rosePacket === lilyPacket);\nconsole.log(logA === logB);\nconsole.log(logB.entries.join(", "));', 'false\ntrue\nRose, Lily',
+    'The factory calls return separate seed-packet objects, so their equality check is false. GardenLog keeps its private instance in a closure. Both getInstance calls return that stored object, so their equality check is true and both references share the same entries array.',
+    'Ask what the application needs: many consistent objects suggest a Factory; one shared source of truth may suggest a Singleton.', 'execute factory singleton compare object creation shared manager closure getInstance');
+  // Factory Pattern: creates a new, consistently shaped question object for each quiz item.
+  const createQuestion = (question, choices, answer, explanation) => ({question, choices, answer, explanation});
   const quizzes = {
     variables:[
-      q('Which declaration is best for a binding you will reassign?', ['const','let','return','typeof'],1,'let permits reassignment and uses block scope.'),
-      q('What does typeof "Rose" return?', ['number','boolean','string','array'],2,'Quoted text is a string.'),
-      q('Which statement about const is true?', ['Its object properties can never change.','It must hold a number.','It prevents reassignment of the binding.','It has no scope.'],2,'const protects the binding, not the contents of an object.'),
-      q('What is the result of 3 + 2?', ['"32"','5','undefined','true'],1,'Both operands are numbers, so + adds them.'),
-      q('Which is a primitive JavaScript type?', ['array','Date','Map','boolean'],3,'boolean is primitive; the other choices are kinds of objects.')
+      createQuestion('Which declaration is best for a binding you will reassign?', ['const','let','return','typeof'],1,'let permits reassignment and uses block scope.'),
+      createQuestion('What does typeof "Rose" return?', ['number','boolean','string','array'],2,'Quoted text is a string.'),
+      createQuestion('Which statement about const is true?', ['Its object properties can never change.','It must hold a number.','It prevents reassignment of the binding.','It has no scope.'],2,'const protects the binding, not the contents of an object.'),
+      createQuestion('What is the result of 3 + 2?', ['"32"','5','undefined','true'],1,'Both operands are numbers, so + adds them.'),
+      createQuestion('Which is a primitive JavaScript type?', ['array','Date','Map','boolean'],3,'boolean is primitive; the other choices are kinds of objects.')
     ],
     objects:[
-      q('Which syntax creates an object literal?', ['["Rose"]','{ name: "Rose" }','(name = "Rose")','"name: Rose"'],1,'Curly braces with key-value pairs create an object literal.'),
-      q('How do you read flower’s color property?', ['flower.color','flower->color','color.flower','flower(color)'],0,'Dot notation accesses a named property.'),
-      q('What is a method?', ['An array index','A CSS rule','A function stored as an object property','Only a string'],2,'A method is a function property that can be called.'),
-      q('What does this refer to in a regular method called as flower.bloom()?', ['Always the browser window','The flower object','The method name string','Always undefined'],1,'This call supplies flower as the method’s receiver.'),
-      q('Which statement about nested objects is accurate?', ['They are a ninth primitive type.','They are invalid JavaScript.','They are an illustrative object pattern.','They can contain only numbers.'],2,'Nested objects remain objects; nesting describes their structure.')
+      createQuestion('Which syntax creates an object literal?', ['["Rose"]','{ name: "Rose" }','(name = "Rose")','"name: Rose"'],1,'Curly braces with key-value pairs create an object literal.'),
+      createQuestion('How do you read flower’s color property?', ['flower.color','flower->color','color.flower','flower(color)'],0,'Dot notation accesses a named property.'),
+      createQuestion('What is a method?', ['An array index','A CSS rule','A function stored as an object property','Only a string'],2,'A method is a function property that can be called.'),
+      createQuestion('What does this refer to in a regular method called as flower.bloom()?', ['Always the browser window','The flower object','The method name string','Always undefined'],1,'This call supplies flower as the method’s receiver.'),
+      createQuestion('Which statement about nested objects is accurate?', ['They are a ninth primitive type.','They are invalid JavaScript.','They are an illustrative object pattern.','They can contain only numbers.'],2,'Nested objects remain objects; nesting describes their structure.')
     ],
     arrays:[
-      q('What is the index of the first array element?', ['1','-1','0','length'],2,'JavaScript arrays use zero-based indexing.'),
-      q('Which method adds an element at the end?', ['pop()','push()','join()','filter()'],1,'push mutates the array by appending items.'),
-      q('What is ["Rose", "Lily"].length?', ['0','1','2','3'],2,'This dense array contains two elements.'),
-      q('Which reliably checks whether a value is an array?', ['typeof value === "array"','value.isArray()','Array.isArray(value)','value === []'],2,'Array.isArray is the built-in array check.'),
-      q('What does map() return?', ['Always a string','The last removed element','Always undefined','A new array of transformed results'],3,'map collects the callback’s result for each visited element.')
+      createQuestion('What is the index of the first array element?', ['1','-1','0','length'],2,'JavaScript arrays use zero-based indexing.'),
+      createQuestion('Which method adds an element at the end?', ['pop()','push()','join()','filter()'],1,'push mutates the array by appending items.'),
+      createQuestion('What is ["Rose", "Lily"].length?', ['0','1','2','3'],2,'This dense array contains two elements.'),
+      createQuestion('Which reliably checks whether a value is an array?', ['typeof value === "array"','value.isArray()','Array.isArray(value)','value === []'],2,'Array.isArray is the built-in array check.'),
+      createQuestion('What does map() return?', ['Always a string','The last removed element','Always undefined','A new array of transformed results'],3,'map collects the callback’s result for each visited element.')
     ],
     functions:[
-      q('What sends a result back to the caller?', ['console','return','let','push'],1,'return provides the function’s result and ends that call.'),
-      q('In function greet(name) {}, what is name?', ['An argument supplied by a call','A keyword','A parameter','An array'],2,'A parameter is an input name in a function definition.'),
-      q('Which is an arrow function?', ['function => greet','const double = x => x * 2;','arrow double(x)','double: return 2'],1,'The => syntax creates an arrow function.'),
-      q('What does a normal function return without an explicit return value?', ['0','null','An empty string','undefined'],3,'The default return value is undefined.'),
-      q('What is greet("Mia")?', ['A function call with an argument','A function declaration','An object literal','A variable declaration'],0,'Parentheses call greet and pass "Mia" as an argument.')
+      createQuestion('What sends a result back to the caller?', ['console','return','let','push'],1,'return provides the function’s result and ends that call.'),
+      createQuestion('In function greet(name) {}, what is name?', ['An argument supplied by a call','A keyword','A parameter','An array'],2,'A parameter is an input name in a function definition.'),
+      createQuestion('Which is an arrow function?', ['function => greet','const double = x => x * 2;','arrow double(x)','double: return 2'],1,'The => syntax creates an arrow function.'),
+      createQuestion('What does a normal function return without an explicit return value?', ['0','null','An empty string','undefined'],3,'The default return value is undefined.'),
+      createQuestion('What is greet("Mia")?', ['A function call with an argument','A function declaration','An object literal','A variable declaration'],0,'Parentheses call greet and pass "Mia" as an argument.')
+    ],
+    patterns:[
+      createQuestion('What does a factory function do?', ['Creates and returns objects','Guarantees only one object exists','Only prints text','Changes CSS styles'],0,'A factory function creates and returns objects, often with a consistent structure.'),
+      createQuestion('Why can two factory results have the same structure but different values?', ['A factory uses parameters for changing details','They must be the same object','Objects cannot store values','The browser changes them automatically'],0,'Parameters let each factory call supply different values while the returned property structure stays consistent.'),
+      createQuestion('What is the main goal of the Singleton Pattern?', ['Create an array','Reuse one shared instance','Create a new instance on every call','Hide every function'],1,'A Singleton creates one instance and returns that same shared instance when requested again.'),
+      createQuestion('Where can a Singleton keep its private instance variable?', ['Inside closure scope','Only inside HTML','In a CSS class','In an array index'],0,'A closure can protect the instance variable while getInstance provides controlled access.'),
+      createQuestion('If two variables receive the same Singleton instance, what does first === second return?', ['false','undefined','true','A new object'],2,'Strict equality is true because both variables refer to the exact same object.')
     ]
   };
   return {topics, lessons, quizzes};
